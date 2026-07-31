@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   trashItem: (filePath) => ipcRenderer.invoke('shell:trashItem', filePath),
   openWith: (filePath) => ipcRenderer.invoke('shell:openWith', filePath),
   openInTerminal: (targetPath) => ipcRenderer.invoke('shell:openInTerminal', targetPath),
+  openInVSCode: (targetPath) => ipcRenderer.invoke('shell:openInVSCode', targetPath),
 
   // Window Controls & Listeners
   minimizeWindow: () => ipcRenderer.invoke('window:minimize'),

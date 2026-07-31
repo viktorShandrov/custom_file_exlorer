@@ -6,14 +6,14 @@ import ViewControls from './components/ViewControls';
 import FileList from './components/FileList';
 import ContextMenu from './components/ContextMenu';
 import FavoritesSidebar from './components/FavoritesSidebar';
-import { AlertCircle, FolderSync, Info, FolderPlus, Edit3, Trash2, Copy, X } from 'lucide-react';
+import { AlertCircle, FolderSync, Info, FolderPlus, Edit3, Trash2, Copy, X, Table, LayoutGrid } from 'lucide-react';
 
 export default function App() {
   const [currentPath, setCurrentPath] = useState('');
   const [initialHomePath, setInitialHomePath] = useState('');
   const [systemFavorites, setSystemFavorites] = useState({});
   const [customFavorites, setCustomFavorites] = useState([]);
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
 
   const [files, setFiles] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
@@ -23,7 +23,7 @@ export default function App() {
   const [notification, setNotification] = useState(null);
 
   // View Mode & Item Size State
-  const [viewMode, setViewMode] = useState('list'); // 'list' | 'details' | 'grid'
+  const [viewMode, setViewMode] = useState('details'); // Default to 'details' like Windows 11 Explorer
   const [itemSize, setItemSize] = useState(1); // 1 (Small) | 2 (Medium) | 3 (Large)
 
   // Multi-selection state
@@ -228,6 +228,26 @@ export default function App() {
     await window.electronAPI.openInTerminal(targetDir || currentPath);
   };
 
+  // Open in Visual Studio Code
+  const handleOpenInVSCode = async (targetPath) => {
+    if (!isElectronAvailable) return;
+    const target = targetPath || currentPath;
+    const res = await window.electronAPI.openInVSCode(target);
+    if (res && res.success) {
+      showToast(`Opened in Visual Studio Code`);
+    } else if (res && res.error) {
+      showToast(`Failed to open in VS Code: ${res.error}`, true);
+    }
+  };
+
+  const handleBackgroundContextMenu = (e) => {
+    setContextMenu({
+      visible: true,
+      item: null,
+      position: { x: e.clientX, y: e.clientY }
+    });
+  };
+
   // Drag and Drop move/copy handler (Single or Multi-select)
   const handleDropOnFolder = async (source, targetDir) => {
     if (!source || !targetDir) return;
@@ -365,42 +385,43 @@ export default function App() {
         }`}
       >
         {/* Header */}
+        {/* Windows 11 Header & Command Ribbon */}
         <Header
+          currentPathName={currentPath ? currentPath.split('\\').pop() || currentPath.split('/').pop() : ''}
           onToggleSidebar={() => setIsSidebarOpen(!isSidebarOpen)}
           isSidebarOpen={isSidebarOpen}
-          onSelectFolder={handleSelectFolder}
           onCreateFolder={() => setIsCreateFolderOpen(true)}
-          onRefresh={handleRefresh}
+          onDeleteSelected={() => {
+            const targetFiles = files.filter((f) => selectedPaths.has(f.path));
+            if (targetFiles.length > 0) setDeleteTarget(targetFiles);
+          }}
+          onRenameSelected={() => {
+            if (selectedPaths.size === 1) {
+              const target = files.find((f) => selectedPaths.has(f.path));
+              if (target) {
+                setRenameTarget(target);
+                setRenameValue(target.name);
+              }
+            }
+          }}
+          selectedCount={selectedPaths.size}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
           isMaximized={isMaximized}
           onToggleMaximize={handleToggleMaximize}
-          onMinimize={() => window.electronAPI.minimizeWindow()}
-          onClose={() => window.electronAPI.closeWindow()}
-          isRefreshing={loading}
-          isCurrentFavorite={isCurrentFavorite}
-          onToggleCurrentFavorite={handleToggleCurrentFavorite}
+          onMinimize={() => window.electronAPI?.minimizeWindow?.()}
+          onClose={() => window.electronAPI?.closeWindow?.()}
         />
 
-        {/* Path Breadcrumbs */}
+        {/* Windows 11 Navigation, Address & Search Bar Row */}
         <Breadcrumbs
           currentPath={currentPath}
           onNavigate={(p) => loadDirectory(p)}
           onNavigateUp={handleNavigateUp}
-          onGoHome={() => initialHomePath && loadDirectory(initialHomePath)}
-        />
-
-        {/* Search Bar */}
-        <SearchBar query={searchQuery} onQueryChange={setSearchQuery} />
-
-        {/* View Controls & Adjustable Size Controller */}
-        <ViewControls
-          viewMode={viewMode}
-          onViewModeChange={setViewMode}
-          itemSize={itemSize}
-          onItemSizeChange={setItemSize}
-          totalItems={filteredFiles.length}
-          selectedCount={selectedPaths.size}
-          onSelectAll={() => setSelectedPaths(new Set(filteredFiles.map((f) => f.path)))}
-          onClearSelection={() => setSelectedPaths(new Set())}
+          onRefresh={handleRefresh}
+          isRefreshing={loading}
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
         />
 
         {/* Main Body (Favorites Sidebar + File List) */}
@@ -450,6 +471,7 @@ export default function App() {
                 onItemClick={handleItemClick}
                 onShowInFolder={handleShowInFolder}
                 onItemContextMenu={handleItemContextMenu}
+                onBackgroundContextMenu={handleBackgroundContextMenu}
                 onDropOnFolder={handleDropOnFolder}
                 viewMode={viewMode}
                 itemSize={itemSize}
@@ -624,6 +646,7 @@ export default function App() {
         {contextMenu.visible && (
           <ContextMenu
             targetItem={contextMenu.item}
+            currentPath={currentPath}
             position={contextMenu.position}
             onClose={() => setContextMenu({ visible: false, item: null, position: { x: 0, y: 0 } })}
             onOpenItem={handleItemClick}
@@ -646,6 +669,9 @@ export default function App() {
             onDelete={(item) => setDeleteTarget(item)}
             onOpenWith={handleOpenWith}
             onOpenTerminal={handleOpenTerminal}
+            onOpenInVSCode={handleOpenInVSCode}
+            onCreateFolder={() => setIsCreateFolderOpen(true)}
+            onRefresh={handleRefresh}
           />
         )}
 
@@ -662,12 +688,33 @@ export default function App() {
           </div>
         )}
 
-        {/* Footer Summary Bar */}
-        <footer className="px-3 py-1.5 bg-slate-900/90 border-t border-white/10 flex items-center justify-between text-[11px] text-slate-500 z-10">
-          <span>{filteredFiles.length} item{filteredFiles.length === 1 ? '' : 's'}</span>
-          <span className="truncate max-w-[180px]" title={currentPath}>
-            {currentPath ? currentPath.split('\\').pop() || currentPath.split('/').pop() : ''}
-          </span>
+        {/* Footer Windows 11 Status Bar */}
+        <footer className="px-3 py-1 bg-[#191919] border-t border-[#2d2d2d] flex items-center justify-between text-[11px] text-slate-400 z-10 select-none">
+          <div className="flex items-center space-x-2">
+            <span>{filteredFiles.length} item{filteredFiles.length === 1 ? '' : 's'}</span>
+            {selectedPaths.size > 0 && (
+              <>
+                <span className="text-slate-600">|</span>
+                <span>{selectedPaths.size} item{selectedPaths.size === 1 ? '' : 's'} selected</span>
+              </>
+            )}
+          </div>
+          <div className="flex items-center space-x-1">
+            <button
+              onClick={() => setViewMode('details')}
+              title="Details view"
+              className={`p-1 rounded ${viewMode === 'details' ? 'bg-[#2c2c2c] text-white' : 'hover:bg-white/10 text-slate-400'}`}
+            >
+              <Table className="w-3.5 h-3.5" />
+            </button>
+            <button
+              onClick={() => setViewMode('grid')}
+              title="Large icons view"
+              className={`p-1 rounded ${viewMode === 'grid' ? 'bg-[#2c2c2c] text-white' : 'hover:bg-white/10 text-slate-400'}`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </footer>
       </div>
     </div>

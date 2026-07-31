@@ -1,82 +1,128 @@
 import React, { useState, useRef } from 'react';
 import {
   Folder,
+  FileText,
+  FileCode,
   File,
   Image,
-  Code2,
-  FileText,
   Archive,
   Music,
   Video,
   Terminal,
-  ExternalLink,
-  ChevronRight,
-  CheckCircle2
+  Code
 } from 'lucide-react';
 
-function getFileIcon(item, size = 1) {
-  const iconSizes = {
-    1: 'w-4 h-4',
-    2: 'w-6 h-6',
-    3: 'w-10 h-10'
-  };
-  const cls = `${iconSizes[size] || 'w-4 h-4'} flex-shrink-0`;
+function getWindowsFileType(item) {
+  if (item.isDirectory) return 'File folder';
 
+  const ext = (item.ext || '').toLowerCase();
+  switch (ext) {
+    case 'gitignore':
+      return 'Git Ignore Source File';
+    case 'ps1':
+      return 'Windows PowerShell Script';
+    case 'html':
+      return 'Chrome HTML Document';
+    case 'json':
+      return 'JSON Source File';
+    case 'js':
+    case 'jsx':
+      return 'JavaScript Source File';
+    case 'ts':
+    case 'tsx':
+      return 'TypeScript Source File';
+    case 'md':
+      return 'MD File';
+    case 'bat':
+    case 'cmd':
+      return 'Windows Batch File';
+    case 'vbs':
+      return 'VBScript Script File';
+    case 'css':
+      return 'Cascading Style Sheet Source File';
+    case 'txt':
+      return 'Text Document';
+    case 'png':
+    case 'jpg':
+    case 'jpeg':
+    case 'gif':
+    case 'svg':
+    case 'webp':
+      return `${ext.toUpperCase()} File`;
+    case 'exe':
+      return 'Application';
+    case 'zip':
+    case 'rar':
+    case '7z':
+      return 'Compressed (zipped) Folder';
+    default:
+      return ext ? `${ext.toUpperCase()} File` : 'File';
+  }
+}
+
+function getWindowsFileIcon(item) {
   if (item.isDirectory) {
-    return <Folder className={`${cls} text-amber-400`} />;
+    return (
+      <div className="relative flex items-center justify-center flex-shrink-0">
+        <Folder className="w-4 h-4 text-[#e5c07b] fill-[#e5c07b]/40 stroke-[#d19a66]" />
+      </div>
+    );
   }
 
-  const ext = item.ext;
-
-  if (['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp', 'ico'].includes(ext)) {
-    return <Image className={`${cls} text-emerald-400`} />;
+  const ext = (item.ext || '').toLowerCase();
+  if (['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp'].includes(ext)) {
+    return <Image className="w-4 h-4 text-[#98c379] flex-shrink-0" />;
   }
-  if (['js', 'jsx', 'ts', 'tsx', 'html', 'css', 'json', 'py', 'cpp', 'c', 'cs', 'java', 'php', 'rb'].includes(ext)) {
-    return <Code2 className={`${cls} text-cyan-400`} />;
+  if (['js', 'jsx', 'ts', 'tsx', 'json'].includes(ext)) {
+    return <FileCode className="w-4 h-4 text-[#e5c07b] flex-shrink-0" />;
   }
-  if (['pdf', 'doc', 'docx', 'txt', 'md', 'csv', 'xlsx', 'pptx'].includes(ext)) {
-    return <FileText className={`${cls} text-blue-400`} />;
+  if (['html', 'css'].includes(ext)) {
+    return <Code className="w-4 h-4 text-[#61afef] flex-shrink-0" />;
   }
-  if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) {
-    return <Archive className={`${cls} text-purple-400`} />;
+  if (['ps1', 'bat', 'vbs', 'sh'].includes(ext)) {
+    return <Terminal className="w-4 h-4 text-[#61afef] flex-shrink-0" />;
   }
-  if (['mp3', 'wav', 'flac', 'm4a', 'aac', 'ogg'].includes(ext)) {
-    return <Music className={`${cls} text-pink-400`} />;
-  }
-  if (['mp4', 'mkv', 'avi', 'mov', 'webm'].includes(ext)) {
-    return <Video className={`${cls} text-rose-400`} />;
-  }
-  if (['exe', 'msi', 'bat', 'cmd', 'ps1', 'sh'].includes(ext)) {
-    return <Terminal className={`${cls} text-orange-400`} />;
+  if (['md', 'txt', 'gitignore'].includes(ext)) {
+    return <FileText className="w-4 h-4 text-[#abb2bf] flex-shrink-0" />;
   }
 
-  return <File className={`${cls} text-slate-400`} />;
+  return <File className="w-4 h-4 text-[#abb2bf] flex-shrink-0" />;
 }
 
-function formatBytes(bytes) {
-  if (!bytes || bytes === 0) return '0 B';
-  const k = 1024;
-  const sizes = ['B', 'KB', 'MB', 'GB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+function formatWindowsSize(bytes) {
+  if (bytes === undefined || bytes === null || bytes === 0) return '0 bytes';
+  if (bytes < 1024) return `${bytes} bytes`;
+  if (bytes < 1024 * 1024) {
+    const kb = (bytes / 1024).toFixed(2);
+    return `${parseFloat(kb)} KB`;
+  }
+  const mb = (bytes / (1024 * 1024)).toFixed(2);
+  return `${parseFloat(mb)} MB`;
 }
 
-function formatDate(isoStr) {
-  if (!isoStr) return '-';
+function formatWindowsDate(isoStr) {
+  if (!isoStr) return '';
   const d = new Date(isoStr);
-  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  const day = String(d.getDate()).padStart(2, '0');
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const year = d.getFullYear();
+  let hours = d.getHours();
+  const minutes = String(d.getMinutes()).padStart(2, '0');
+  const ampm = hours >= 12 ? 'pm' : 'am';
+  hours = hours % 12;
+  hours = hours ? hours : 12;
+  return `${day}/${month}/${year} ${hours}:${minutes} ${ampm}`;
 }
 
 export default function FileList({
-  files,
+  files = [],
   selectedPaths,
   onSelectPaths,
   onItemClick,
-  onShowInFolder,
   onItemContextMenu,
+  onBackgroundContextMenu,
   onDropOnFolder,
-  viewMode = 'list',
-  itemSize = 1
+  viewMode = 'details'
 }) {
   const [dragOverFolder, setDragOverFolder] = useState(null);
   const containerRef = useRef(null);
@@ -86,16 +132,27 @@ export default function FileList({
   const [isSelecting, setIsSelecting] = useState(false);
   const startCoords = useRef({ x: 0, y: 0, clientX: 0, clientY: 0 });
 
+  const handleContainerContextMenu = (e) => {
+    if (e.target.closest('[data-file-path]')) return;
+    e.preventDefault();
+    if (onBackgroundContextMenu) {
+      onBackgroundContextMenu(e);
+    }
+  };
+
   if (files.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center h-48 text-slate-500 text-xs py-8 select-none">
-        <Folder className="w-8 h-8 stroke-[1.5] text-slate-600 mb-2 opacity-50" />
-        <p>No items found</p>
+      <div
+        onContextMenu={handleContainerContextMenu}
+        className="h-full w-full flex flex-col items-center justify-center text-slate-500 text-xs py-8 select-none bg-[#191919]"
+      >
+        <Folder className="w-10 h-10 stroke-[1.2] text-[#e5c07b] opacity-40 mb-2" />
+        <p className="text-slate-400">This folder is empty.</p>
       </div>
     );
   }
 
-  // Multi-selection click handler
+  // Multi-selection click handler (Single click selects item)
   const handleItemSelectClick = (e, item, index) => {
     if (e.target.closest('button')) return;
 
@@ -119,44 +176,36 @@ export default function FileList({
       }
       onSelectPaths(next);
     } else {
-      if (selectedPaths.size > 1 && selectedPaths.has(item.path)) {
-        return;
-      }
-      onItemClick(item);
+      // Single click strictly selects item
+      onSelectPaths(new Set([item.path]));
     }
   };
 
-  // Rubberband Drag Selection Start (Triggered when clicking anywhere on container background)
+  // Double-click handler: Open folder or launch file
+  const handleItemDoubleClick = (e, item) => {
+    if (e.target.closest('button')) return;
+    onItemClick(item);
+  };
+
   const handleMouseDown = (e) => {
     if (e.button !== 0) return;
     if (e.target.closest('button')) return;
-
     if (!containerRef.current) return;
 
-    // Check if user clicked directly on an item element vs the free background space
     const clickedItemEl = e.target.closest('[data-file-path]');
-
     const rect = containerRef.current.getBoundingClientRect();
     const startX = e.clientX - rect.left + containerRef.current.scrollLeft;
     const startY = e.clientY - rect.top + containerRef.current.scrollTop;
 
-    startCoords.current = {
-      x: startX,
-      y: startY,
-      clientX: e.clientX,
-      clientY: e.clientY
-    };
-
+    startCoords.current = { x: startX, y: startY, clientX: e.clientX, clientY: e.clientY };
     setIsSelecting(true);
     setSelectionBox({ left: startX, top: startY, width: 0, height: 0 });
 
-    // If clicking on free space (or non-item background), clear selection unless Ctrl/Shift
     if (!clickedItemEl && !e.ctrlKey && !e.shiftKey) {
       onSelectPaths(new Set());
     }
   };
 
-  // Rubberband Drag Selection Move
   const handleMouseMove = (e) => {
     if (!isSelecting || !containerRef.current) return;
 
@@ -171,7 +220,6 @@ export default function FileList({
 
     setSelectionBox({ left, top, width, height });
 
-    // Calculate collision rectangle
     const boxRect = {
       left: Math.min(startCoords.current.clientX, e.clientX),
       top: Math.min(startCoords.current.clientY, e.clientY),
@@ -200,7 +248,6 @@ export default function FileList({
     onSelectPaths(selected);
   };
 
-  // Rubberband Mouse Up
   const handleMouseUp = () => {
     if (isSelecting) {
       setIsSelecting(false);
@@ -208,7 +255,6 @@ export default function FileList({
     }
   };
 
-  // Drag start handler for single or multi-selected items
   const handleDragStart = (e, item) => {
     let payloadPaths = [item.path];
     if (selectedPaths.has(item.path) && selectedPaths.size > 1) {
@@ -218,10 +264,6 @@ export default function FileList({
     e.dataTransfer.setData('application/json', JSON.stringify(payloadPaths));
   };
 
-  // Sizing mapping
-  const pyMap = { 1: 'py-1.5', 2: 'py-2.5', 3: 'py-3.5' };
-  const textMap = { 1: 'text-xs', 2: 'text-sm', 3: 'text-base' };
-
   return (
     <div
       ref={containerRef}
@@ -229,9 +271,10 @@ export default function FileList({
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
-      className="h-full w-full overflow-y-auto relative select-none pr-8 pb-12" // Generous right and bottom free space like File Explorer
+      onContextMenu={handleContainerContextMenu}
+      className="h-full w-full overflow-y-auto relative select-none bg-[#191919] font-sans text-xs text-[#cccccc]"
     >
-      {/* Selection Box Overlay */}
+      {/* Rubberband Selection Box */}
       {selectionBox && (
         <div
           style={{
@@ -240,200 +283,106 @@ export default function FileList({
             width: `${selectionBox.width}px`,
             height: `${selectionBox.height}px`
           }}
-          className="absolute z-30 border border-blue-400 bg-blue-500/20 rounded pointer-events-none"
+          className="absolute z-30 border border-[#0078d4] bg-[#0078d4]/20 rounded pointer-events-none"
         />
       )}
 
-      {/* ---------------- VIEW MODE 1: COMPACT LIST ---------------- */}
-      {viewMode === 'list' && (
-        <ul className="divide-y divide-white/5 py-1 pr-4">
-          {files.map((item, idx) => {
-            const isSelected = selectedPaths.has(item.path);
-            const isTargetOver = dragOverFolder === item.path;
-
-            return (
-              <li
-                key={item.path}
-                data-file-path={item.path}
-                draggable
-                onDragStart={(e) => handleDragStart(e, item)}
-                onDragOver={(e) => {
-                  if (item.isDirectory) {
-                    e.preventDefault();
-                    setDragOverFolder(item.path);
-                  }
-                }}
-                onDragLeave={() => {
-                  if (item.isDirectory) setDragOverFolder(null);
-                }}
-                onDrop={(e) => {
-                  if (item.isDirectory) {
-                    e.preventDefault();
-                    setDragOverFolder(null);
-                    const rawData = e.dataTransfer.getData('text/plain');
-                    let sources = [];
-                    try {
-                      sources = JSON.parse(rawData);
-                    } catch {
-                      sources = [rawData];
-                    }
-                    const nativeFiles = Array.from(e.dataTransfer.files).map((f) => f.path);
-                    onDropOnFolder(sources.length > 0 ? sources : nativeFiles, item.path);
-                  }
-                }}
-                onClick={(e) => handleItemSelectClick(e, item, idx)}
-                onContextMenu={(e) => {
-                  e.preventDefault();
-                  if (!selectedPaths.has(item.path)) {
-                    onSelectPaths(new Set([item.path]));
-                  }
-                  onItemContextMenu(e, item);
-                }}
-                className={`group flex items-center justify-between px-3 ${pyMap[itemSize]} ${textMap[itemSize]} rounded-md cursor-pointer transition-colors ${
-                  isTargetOver
-                    ? 'bg-blue-600/40 border border-blue-400'
-                    : isSelected
-                    ? 'bg-blue-600/30 text-white font-medium'
-                    : 'hover:bg-white/10 active:bg-white/15'
-                }`}
-              >
-                <div className="flex items-center space-x-2.5 min-w-0 pr-2 pointer-events-none">
-                  {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />}
-                  {getFileIcon(item, itemSize)}
-                  <span
-                    className={`truncate ${
-                      item.isDirectory
-                        ? 'font-medium text-slate-200 group-hover:text-blue-300'
-                        : 'text-slate-300 group-hover:text-white'
-                    }`}
-                    title={item.name}
-                  >
-                    {item.name}
-                  </span>
-                </div>
-
-                <div className="flex items-center space-x-2 flex-shrink-0">
-                  {!item.isDirectory && (
-                    <span className="text-[10px] text-slate-500 group-hover:text-slate-400 pointer-events-none">
-                      {formatBytes(item.size)}
-                    </span>
-                  )}
-
-                  {item.isDirectory ? (
-                    <ChevronRight className="w-3.5 h-3.5 text-slate-600 group-hover:text-blue-400 group-hover:translate-x-0.5 transition-transform pointer-events-none" />
-                  ) : (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onShowInFolder(item.path);
-                      }}
-                      title="Show in File Explorer"
-                      className="opacity-0 group-hover:opacity-100 p-1 hover:bg-white/20 rounded text-slate-400 hover:text-white transition-opacity"
-                    >
-                      <ExternalLink className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      )}
-
-      {/* ---------------- VIEW MODE 2: DETAILS TABLE ---------------- */}
+      {/* Windows 11 Details Table View */}
       {viewMode === 'details' && (
-        <div className="pr-4">
-          <table className="w-full text-left text-xs text-slate-300 border-collapse">
-            <thead className="bg-slate-900/80 border-b border-white/10 text-[11px] text-slate-400 sticky top-0 backdrop-blur-md z-10">
-              <tr>
-                <th className="px-3 py-1.5 font-semibold">Name</th>
-                <th className="px-3 py-1.5 font-semibold w-20">Size</th>
-                <th className="px-3 py-1.5 font-semibold w-28">Modified</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5">
-              {files.map((item, idx) => {
-                const isSelected = selectedPaths.has(item.path);
-                const isTargetOver = dragOverFolder === item.path;
+        <table className="w-full text-left border-collapse select-none">
+          <thead className="bg-[#191919] border-b border-[#2d2d2d] text-xs text-[#a0a0a0] sticky top-0 backdrop-blur-md z-10 font-normal">
+            <tr>
+              <th className="px-4 py-2 font-normal w-[40%] hover:bg-white/5 cursor-pointer">
+                <span>Name</span>
+              </th>
+              <th className="px-4 py-2 font-normal w-[25%] hover:bg-white/5 cursor-pointer">
+                <span>Date modified</span>
+              </th>
+              <th className="px-4 py-2 font-normal w-[22%] hover:bg-white/5 cursor-pointer">
+                <span>Type</span>
+              </th>
+              <th className="px-4 py-2 font-normal w-[13%] text-left hover:bg-white/5 cursor-pointer">
+                <span>Size</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {files.map((item, idx) => {
+              const isSelected = selectedPaths.has(item.path);
+              const isTargetOver = dragOverFolder === item.path;
 
-                return (
-                  <tr
-                    key={item.path}
-                    data-file-path={item.path}
-                    draggable
-                    onDragStart={(e) => handleDragStart(e, item)}
-                    onDragOver={(e) => {
-                      if (item.isDirectory) {
-                        e.preventDefault();
-                        setDragOverFolder(item.path);
-                      }
-                    }}
-                    onDragLeave={() => {
-                      if (item.isDirectory) setDragOverFolder(null);
-                    }}
-                    onDrop={(e) => {
-                      if (item.isDirectory) {
-                        e.preventDefault();
-                        setDragOverFolder(null);
-                        const rawData = e.dataTransfer.getData('text/plain');
-                        let sources = [];
-                        try {
-                          sources = JSON.parse(rawData);
-                        } catch {
-                          sources = [rawData];
-                        }
-                        const nativeFiles = Array.from(e.dataTransfer.files).map((f) => f.path);
-                        onDropOnFolder(sources.length > 0 ? sources : nativeFiles, item.path);
-                      }
-                    }}
-                    onClick={(e) => handleItemSelectClick(e, item, idx)}
-                    onContextMenu={(e) => {
+              return (
+                <tr
+                  key={item.path}
+                  data-file-path={item.path}
+                  draggable
+                  onDragStart={(e) => handleDragStart(e, item)}
+                  onDragOver={(e) => {
+                    if (item.isDirectory) {
                       e.preventDefault();
-                      if (!selectedPaths.has(item.path)) {
-                        onSelectPaths(new Set([item.path]));
+                      setDragOverFolder(item.path);
+                    }
+                  }}
+                  onDragLeave={() => {
+                    if (item.isDirectory) setDragOverFolder(null);
+                  }}
+                  onDrop={(e) => {
+                    if (item.isDirectory) {
+                      e.preventDefault();
+                      setDragOverFolder(null);
+                      const rawData = e.dataTransfer.getData('text/plain');
+                      let sources = [];
+                      try {
+                        sources = JSON.parse(rawData);
+                      } catch {
+                        sources = [rawData];
                       }
-                      onItemContextMenu(e, item);
-                    }}
-                    className={`group cursor-pointer transition-colors ${
-                      isTargetOver
-                        ? 'bg-blue-600/40'
-                        : isSelected
-                        ? 'bg-blue-600/30 text-white font-medium'
-                        : 'hover:bg-white/10'
-                    }`}
-                  >
-                    <td className="px-3 py-2">
-                      <div className="flex items-center space-x-2 truncate pointer-events-none">
-                        {isSelected && <CheckCircle2 className="w-3.5 h-3.5 text-blue-400 flex-shrink-0" />}
-                        {getFileIcon(item, itemSize)}
-                        <span className="truncate">{item.name}</span>
-                      </div>
-                    </td>
-                    <td className="px-3 py-2 text-[11px] text-slate-400 truncate pointer-events-none">
-                      {item.isDirectory ? 'Folder' : formatBytes(item.size)}
-                    </td>
-                    <td className="px-3 py-2 text-[11px] text-slate-400 truncate pointer-events-none">
-                      {formatDate(item.mtime)}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      const nativeFiles = Array.from(e.dataTransfer.files).map((f) => f.path);
+                      onDropOnFolder(sources.length > 0 ? sources : nativeFiles, item.path);
+                    }
+                  }}
+                  onClick={(e) => handleItemSelectClick(e, item, idx)}
+                  onDoubleClick={(e) => handleItemDoubleClick(e, item)}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    if (!selectedPaths.has(item.path)) {
+                      onSelectPaths(new Set([item.path]));
+                    }
+                    onItemContextMenu(e, item);
+                  }}
+                  className={`group cursor-pointer transition-colors ${
+                    isTargetOver
+                      ? 'bg-[#004578]/60 border border-[#0078d4]'
+                      : isSelected
+                      ? 'bg-[#004578] text-white'
+                      : 'hover:bg-[#2a2a2a]'
+                  }`}
+                >
+                  <td className="px-4 py-1.5 font-sans">
+                    <div className="flex items-center space-x-2.5 truncate pointer-events-none">
+                      {getWindowsFileIcon(item)}
+                      <span className="truncate text-[#ffffff] font-normal">{item.name}</span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-1.5 text-[#a0a0a0] truncate pointer-events-none">
+                    {formatWindowsDate(item.mtime)}
+                  </td>
+                  <td className="px-4 py-1.5 text-[#a0a0a0] truncate pointer-events-none">
+                    {getWindowsFileType(item)}
+                  </td>
+                  <td className="px-4 py-1.5 text-[#a0a0a0] truncate pointer-events-none">
+                    {item.isDirectory ? '' : formatWindowsSize(item.size)}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
       )}
 
-      {/* ---------------- VIEW MODE 3: GRID CARDS ---------------- */}
+      {/* Grid Icons View */}
       {viewMode === 'grid' && (
-        <div
-          className={`p-2 pr-6 grid gap-2 ${
-            itemSize === 1
-              ? 'grid-cols-3'
-              : itemSize === 2
-              ? 'grid-cols-2'
-              : 'grid-cols-1'
-          }`}
-        >
+        <div className="p-4 grid grid-cols-4 sm:grid-cols-6 gap-3">
           {files.map((item, idx) => {
             const isSelected = selectedPaths.has(item.path);
             const isTargetOver = dragOverFolder === item.path;
@@ -469,6 +418,7 @@ export default function FileList({
                   }
                 }}
                 onClick={(e) => handleItemSelectClick(e, item, idx)}
+                onDoubleClick={(e) => handleItemDoubleClick(e, item)}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   if (!selectedPaths.has(item.path)) {
@@ -476,26 +426,20 @@ export default function FileList({
                   }
                   onItemContextMenu(e, item);
                 }}
-                className={`group flex flex-col items-center justify-center p-3 rounded-lg border border-white/5 cursor-pointer transition-all text-center relative ${
+                className={`group flex flex-col items-center justify-center p-3 rounded-md border border-transparent cursor-pointer transition-all text-center ${
                   isTargetOver
-                    ? 'bg-blue-600/40 border-blue-400'
+                    ? 'bg-[#004578]/60 border-[#0078d4]'
                     : isSelected
-                    ? 'bg-blue-600/30 border-blue-500/50 text-white'
-                    : 'bg-slate-900/40 hover:bg-white/10 hover:border-white/15'
+                    ? 'bg-[#004578] border-[#0078d4] text-white'
+                    : 'hover:bg-[#2a2a2a]'
                 }`}
               >
-                {isSelected && (
-                  <CheckCircle2 className="w-3.5 h-3.5 text-blue-400 absolute top-1.5 right-1.5" />
-                )}
-                <div className="mb-2 pointer-events-none">{getFileIcon(item, itemSize === 1 ? 2 : itemSize === 2 ? 3 : 3)}</div>
-                <span className="text-xs text-slate-200 truncate w-full px-1 font-medium pointer-events-none">
+                <div className="mb-2 pointer-events-none scale-125">
+                  {getWindowsFileIcon(item)}
+                </div>
+                <span className="text-xs text-white truncate w-full px-1 pointer-events-none">
                   {item.name}
                 </span>
-                {!item.isDirectory && (
-                  <span className="text-[10px] text-slate-500 mt-0.5 pointer-events-none">
-                    {formatBytes(item.size)}
-                  </span>
-                )}
               </div>
             );
           })}

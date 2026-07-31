@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, shell, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, screen } = require('electron');
 const path = require('path');
 const fs = require('fs').promises;
 const os = require('os');
@@ -7,9 +7,14 @@ const { exec } = require('child_process');
 let mainWindow;
 
 function createWindow() {
+  const primaryDisplay = screen.getPrimaryDisplay();
+  const { width: screenWidth, height: screenHeight } = primaryDisplay.workAreaSize;
+  const initialWidth = Math.floor(screenWidth * 0.5);
+  const initialHeight = Math.floor(screenHeight * 0.5);
+
   mainWindow = new BrowserWindow({
-    width: 400,
-    height: 600,
+    width: initialWidth,
+    height: initialHeight,
     minWidth: 320,
     minHeight: 420,
     frame: false,             // Frameless window
@@ -216,6 +221,20 @@ ipcMain.handle('shell:openInTerminal', async (event, targetPath) => {
     } else {
       exec(`x-terminal-emulator --working-directory="${targetPath}" || gnome-terminal --working-directory="${targetPath}"`);
     }
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: error.message };
+  }
+});
+
+// 11. Open in Visual Studio Code
+ipcMain.handle('shell:openInVSCode', async (event, targetPath) => {
+  try {
+    exec(`code "${targetPath}"`, (error) => {
+      if (error) {
+        console.error('Failed to launch VS Code:', error);
+      }
+    });
     return { success: true };
   } catch (error) {
     return { success: false, error: error.message };
